@@ -3,6 +3,8 @@
 // keeps working when storage is blocked (private browsing, disabled cookies,
 // full quota) or holds corrupt data.
 
+import { resolveCountry, DEFAULT_COUNTRY } from "./calc.js";
+
 export const KEYS = {
   draft: "contractorquote:draft:v1",
   business: "contractorquote:business:v1",
@@ -15,6 +17,8 @@ export const QUOTE_FIELDS = [
   "customerPhone", "jobTitle", "jobDescription", "exclusions", "paymentTerms", "notes",
 ];
 export const BUSINESS_FIELDS = ["businessName", "contactName", "businessPhone", "businessEmail", "businessAddress"];
+/** The draft's country field. Drafts saved before countries existed have none and default to the UK. */
+export const COUNTRY_FIELDS = ["country"];
 
 /** Returns window.localStorage if it can actually be written to, otherwise null. */
 export function detectLocalStorage() {
@@ -85,7 +89,12 @@ export function createStore(backend = detectLocalStorage()) {
       if (r.status !== "ok") return r;
       return {
         status: "ok",
-        value: { costs: pickStrings(r.value.costs, COST_FIELDS), quote: pickStrings(r.value.quote, QUOTE_FIELDS) },
+        value: {
+          costs: pickStrings(r.value.costs, COST_FIELDS),
+          quote: pickStrings(r.value.quote, QUOTE_FIELDS),
+          // Old drafts have no country; unknown values fall back to the UK.
+          country: resolveCountry(pickStrings(r.value, COUNTRY_FIELDS).country || DEFAULT_COUNTRY).code,
+        },
       };
     },
 
@@ -95,6 +104,7 @@ export function createStore(backend = detectLocalStorage()) {
         savedAt: new Date().toISOString(),
         costs: pickStrings(draft.costs, COST_FIELDS),
         quote: pickStrings(draft.quote, QUOTE_FIELDS),
+        country: resolveCountry(draft.country || DEFAULT_COUNTRY).code,
       });
     },
 

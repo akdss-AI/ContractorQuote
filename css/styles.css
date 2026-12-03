@@ -130,7 +130,7 @@ legend { font-weight: 700; font-size: 1.02rem; color: var(--navy-dark); padding:
 .field-error { margin: 4px 0 0; color: var(--error); font-size: 0.92rem; font-weight: 600; }
 .field-error:empty { display: none; }
 
-input[type="text"], input[type="tel"], input[type="email"], input[type="date"], textarea {
+input[type="text"], input[type="tel"], input[type="email"], input[type="date"], textarea, select {
   width: 100%; min-height: 48px; padding: 10px 12px;
   font: inherit; font-size: 1rem; /* 16px stops iOS zooming */
   color: var(--ink); background: #fff;
@@ -138,7 +138,7 @@ input[type="text"], input[type="tel"], input[type="email"], input[type="date"], 
 }
 textarea { resize: vertical; min-height: 88px; }
 input::placeholder, textarea::placeholder { color: #6b7682; }
-input:focus, textarea:focus { border-color: var(--focus); }
+input:focus, textarea:focus, select:focus { border-color: var(--focus); }
 [aria-invalid="true"] { border-color: var(--error) !important; box-shadow: 0 0 0 1px var(--error); }
 
 .input-affix { display: flex; align-items: stretch; }

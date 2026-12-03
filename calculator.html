@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Free Builder's Pricing &amp; Markup Calculator (UK) | ContractorQuote</title>
-  <meta name="description" content="Free calculator for UK builders: enter labour, materials, subcontractors, overhead and target margin to get a price and markup, then print a quote. No sign-up.">
+  <title>Free Builder's Pricing &amp; Markup Calculator (UK, Pakistan &amp; UAE) | ContractorQuote</title>
+  <meta name="description" content="Free calculator for builders in the UK, Pakistan and UAE. Enter labour, materials, overhead and margin to get a price, then print a quote.">
   <link rel="canonical" href="https://akdss-ai.github.io/ContractorQuote/calculator.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ContractorQuote">
-  <meta property="og:title" content="Free Builder's Pricing & Markup Calculator (UK)">
+  <meta property="og:title" content="Free Builder's Pricing & Markup Calculator (UK, Pakistan & UAE)">
   <meta property="og:description" content="Price a job properly and print a professional quote. Free, works in your browser.">
   <meta property="og:url" content="https://akdss-ai.github.io/ContractorQuote/calculator.html">
   <meta property="og:image" content="https://akdss-ai.github.io/ContractorQuote/assets/og-image.png">
@@ -65,6 +65,19 @@
           <p class="step-help">Enter what the job will cost <strong>you</strong>. Leave anything that doesn't apply blank.</p>
 
           <fieldset>
+            <legend>Where are you building?</legend>
+            <div class="field">
+              <label for="country">Country</label>
+              <select id="country" name="country" aria-describedby="country-help">
+                <option value="UK" selected>United Kingdom (£ — VAT 20%)</option>
+                <option value="PK">Pakistan (Rs — GST 18%)</option>
+                <option value="AE">United Arab Emirates (AED — VAT 5%)</option>
+              </select>
+              <p class="hint" id="country-help">This sets the currency and the tax added to your price.</p>
+            </div>
+          </fieldset>
+
+          <fieldset>
             <legend>Labour</legend>
             <div class="grid-2">
               <div class="field">
@@ -75,7 +88,7 @@
               </div>
               <div class="field">
                 <label for="rate">Hourly rate</label>
-                <div class="input-affix prefix"><span class="affix" aria-hidden="true">£</span><input id="rate" name="rate" data-group="costs" type="text" inputmode="decimal" placeholder="e.g. 30" aria-describedby="rate-help rate-error"></div>
+                <div class="input-affix prefix"><span class="affix" data-currency-affix aria-hidden="true">£</span><input id="rate" name="rate" data-group="costs" type="text" inputmode="decimal" placeholder="e.g. 30" aria-describedby="rate-help rate-error"></div>
                 <p class="hint" id="rate-help">What an hour of labour costs you, or what you pay yourself.</p>
                 <p class="field-error" id="rate-error"></p>
               </div>
@@ -93,20 +106,20 @@
             <div class="grid-2">
               <div class="field">
                 <label for="materials">Materials</label>
-                <div class="input-affix prefix"><span class="affix" aria-hidden="true">£</span><input id="materials" name="materials" data-group="costs" type="text" inputmode="decimal" placeholder="e.g. 800" aria-describedby="materials-help materials-error"></div>
+                <div class="input-affix prefix"><span class="affix" data-currency-affix aria-hidden="true">£</span><input id="materials" name="materials" data-group="costs" type="text" inputmode="decimal" placeholder="e.g. 800" aria-describedby="materials-help materials-error"></div>
                 <p class="hint" id="materials-help">Total cost of materials for this job.</p>
                 <p class="field-error" id="materials-error"></p>
               </div>
               <div class="field">
                 <label for="subcontractors">Subcontractors</label>
-                <div class="input-affix prefix"><span class="affix" aria-hidden="true">£</span><input id="subcontractors" name="subcontractors" data-group="costs" type="text" inputmode="decimal" placeholder="e.g. 500" aria-describedby="subcontractors-help subcontractors-error"></div>
+                <div class="input-affix prefix"><span class="affix" data-currency-affix aria-hidden="true">£</span><input id="subcontractors" name="subcontractors" data-group="costs" type="text" inputmode="decimal" placeholder="e.g. 500" aria-describedby="subcontractors-help subcontractors-error"></div>
                 <p class="hint" id="subcontractors-help">What you'll pay other trades, such as an electrician or plasterer.</p>
                 <p class="field-error" id="subcontractors-error"></p>
               </div>
             </div>
             <div class="field">
               <label for="extras">Other job costs</label>
-              <div class="input-affix prefix narrow"><span class="affix" aria-hidden="true">£</span><input id="extras" name="extras" data-group="costs" type="text" inputmode="decimal" placeholder="e.g. 150" aria-describedby="extras-help extras-error"></div>
+              <div class="input-affix prefix narrow"><span class="affix" data-currency-affix aria-hidden="true">£</span><input id="extras" name="extras" data-group="costs" type="text" inputmode="decimal" placeholder="e.g. 150" aria-describedby="extras-help extras-error"></div>
               <p class="hint" id="extras-help">Costs for this job only: skip hire, plant or tool hire, parking, waste disposal.</p>
               <p class="field-error" id="extras-error"></p>
             </div>
@@ -259,7 +272,7 @@
           </dl>
           <div class="headline" aria-live="polite">
             <div class="headline-price">
-              <span class="headline-label">Recommended price</span>
+              <span class="headline-label">Recommended price (excluding tax)</span>
               <span class="headline-value" id="r-price"></span>
             </div>
             <dl class="headline-stats">
@@ -268,6 +281,10 @@
               <div><dt>Markup on cost</dt><dd id="r-markup"></dd></div>
             </dl>
           </div>
+          <dl class="breakdown">
+            <div><dt id="r-tax-label">VAT 20%</dt><dd id="r-tax"></dd></div>
+            <div class="subtotal"><dt>Total including tax</dt><dd id="r-total-inc"></dd></div>
+          </dl>
           <p class="explain" id="r-explain"></p>
         </div>
       </aside>

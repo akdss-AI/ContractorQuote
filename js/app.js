@@ -13,10 +13,12 @@ import {
   addDays,
   isIsoDate,
   makeQuoteNumber,
-  formatPence,
+  formatMoney,
   formatPercent,
   formatDate,
   parseNumber,
+  resolveCountry,
+  taxLabel,
 } from "./calc.js";
 import { createStore, COST_FIELDS, QUOTE_FIELDS, BUSINESS_FIELDS } from "./storage.js";
 
@@ -60,6 +62,7 @@ function readState() {
     costs: readGroup(COST_FIELDS),
     quote: readGroup(QUOTE_FIELDS),
     business: readGroup(BUSINESS_FIELDS),
+    country: form.elements.country?.value ?? "UK",
   };
 }
 
@@ -98,7 +101,7 @@ function setText(id, text) {
   $(id).textContent = text;
 }
 
-function renderResults(costCheck, result) {
+function renderResults(costCheck, result, country) {
   const hasCosts = result && result.totalCost > 0;
   $("results-empty").hidden = hasCosts;
   $("results-body").hidden = !hasCosts;
@@ -108,20 +111,25 @@ function renderResults(costCheck, result) {
     : "Fix the highlighted fields to see a price.";
   if (!hasCosts) return;
 
-  setText("r-labour", formatPence(result.labour));
-  setText("r-burden", formatPence(result.burden));
-  setText("r-materials", formatPence(result.materials));
-  setText("r-subcontractors", formatPence(result.subcontractors));
-  setText("r-extras", formatPence(result.extras));
-  setText("r-direct", formatPence(result.directCost));
-  setText("r-overhead", formatPence(result.overhead));
-  setText("r-total", formatPence(result.totalCost));
-  setText("r-price", formatPence(result.price));
-  setText("r-profit", formatPence(result.profit));
+  const fmt = (minor) => formatMoney(minor, country.code);
+  setText("r-labour", fmt(result.labour));
+  setText("r-burden", fmt(result.burden));
+  setText("r-materials", fmt(result.materials));
+  setText("r-subcontractors", fmt(result.subcontractors));
+  setText("r-extras", fmt(result.extras));
+  setText("r-direct", fmt(result.directCost));
+  setText("r-overhead", fmt(result.overhead));
+  setText("r-total", fmt(result.totalCost));
+  setText("r-price", fmt(result.price));
+  setText("r-profit", fmt(result.profit));
   setText("r-margin", formatPercent(result.marginPct));
   setText("r-markup", formatPercent(result.markupPct));
-  setText("pb-price", formatPence(result.price));
-  setText("pb-profit", formatPence(result.profit));
+  setText("r-tax-label", taxLabel(country.code));
+  setText("r-tax", fmt(result.tax));
+  setText("r-total-inc", fmt(result.totalIncTax));
+  // The mobile price bar keeps showing the ex-tax price, as labelled.
+  setText("pb-price", fmt(result.price));
+  setText("pb-profit", fmt(result.profit));
 
   const m = costCheck.values.marginPct;
   if (m > 0) {
@@ -130,7 +138,7 @@ function renderResults(costCheck, result) {
     setText(
       "r-explain",
       `A ${formatPercent(m)} margin means adding ${formatPercent(marginToMarkup(m))} on top of your cost. ` +
-        `If you added a ${formatPercent(m)} markup instead, you'd charge ${formatPence(markupPrice)} ` +
+        `If you added a ${formatPercent(m)} markup instead, you'd charge ${fmt(markupPrice)} ` +
         `and your margin would only be ${formatPercent(markupToMargin(m))}.`
     );
   } else {
@@ -150,11 +158,11 @@ function renderWarnings(costCheck, result) {
   }
 }
 
-function renderValidUntil(quote) {
+function renderValidUntil(quote, country) {
   const days = parseNumber(quote.validityDays);
   const ok = isIsoDate(quote.quoteDate) && days.ok && Number.isInteger(days.value) && days.value >= 1 && days.value <= 365;
   const until = ok ? addDays(quote.quoteDate, days.value) : "";
-  setText("valid-until", until ? formatDate(until) : "–");
+  setText("valid-until", until ? formatDate(until, country.code) : "–");
   return until;
 }
 
@@ -164,7 +172,7 @@ function fillOptional(id, text) {
   el.hidden = !text.trim();
 }
 
-function renderQuote(state, costCheck, result, quoteCheck, validUntil) {
+function renderQuote(state, costCheck, result, quoteCheck, validUntil, country) {
   const blocked = [];
   if (!costCheck.ok) blocked.push("fix the highlighted cost fields");
   else if (!result || result.totalCost <= 0) blocked.push("enter the job costs in step 1");
@@ -190,8 +198,8 @@ function renderQuote(state, costCheck, result, quoteCheck, validUntil) {
   fillOptional("q-businessEmail", business.businessEmail);
 
   setText("q-quoteNumber", quote.quoteNumber.trim() || "–");
-  setText("q-quoteDate", formatDate(quote.quoteDate));
-  setText("q-validUntil", formatDate(validUntil));
+  setText("q-quoteDate", formatDate(quote.quoteDate, country.code));
+  setText("q-validUntil", formatDate(validUntil, country.code));
 
   fillOptional("q-customerName", quote.customerName);
   fillOptional("q-customerAddress", quote.customerAddress);
@@ -202,6 +210,8 @@ function renderQuote(state, costCheck, result, quoteCheck, validUntil) {
   setText("q-jobDescription", quote.jobDescription.trim());
 
   // Only customer-facing lines: overhead and profit are already spread across them.
+  // The lines sum to the ex-tax price; the tax row and the total including tax follow.
+  const fmt = (minor) => formatMoney(minor, country.code);
   const tbody = $("q-lines");
   tbody.replaceChildren();
   for (const line of customerLines(result)) {
@@ -211,11 +221,29 @@ function renderQuote(state, costCheck, result, quoteCheck, validUntil) {
     th.textContent = line.label;
     const td = document.createElement("td");
     td.className = "num";
-    td.textContent = formatPence(line.amount);
+    td.textContent = fmt(line.amount);
     tr.append(th, td);
     tbody.append(tr);
   }
-  setText("q-total", formatPence(result.price));
+  const subtotalRow = document.createElement("tr");
+  const subtotalTh = document.createElement("th");
+  subtotalTh.scope = "row";
+  subtotalTh.textContent = "Subtotal (excluding tax)";
+  const subtotalTd = document.createElement("td");
+  subtotalTd.className = "num";
+  subtotalTd.textContent = fmt(result.price);
+  subtotalRow.append(subtotalTh, subtotalTd);
+  tbody.append(subtotalRow);
+  const taxRow = document.createElement("tr");
+  const taxTh = document.createElement("th");
+  taxTh.scope = "row";
+  taxTh.textContent = taxLabel(country.code);
+  const taxTd = document.createElement("td");
+  taxTd.className = "num";
+  taxTd.textContent = fmt(result.tax);
+  taxRow.append(taxTh, taxTd);
+  tbody.append(taxRow);
+  setText("q-total", fmt(result.totalIncTax));
 
   for (const f of ["exclusions", "paymentTerms", "notes"]) {
     const text = quote[f].trim();
@@ -224,24 +252,33 @@ function renderQuote(state, costCheck, result, quoteCheck, validUntil) {
   }
 }
 
+/** Show the selected country's currency symbol on the money inputs. */
+function renderCurrencyAffixes(country) {
+  for (const el of document.querySelectorAll("[data-currency-affix]")) {
+    el.textContent = country.symbol;
+  }
+}
+
 function update() {
   const state = readState();
+  const country = resolveCountry(state.country);
 
-  const costCheck = validateCostInputs(state.costs);
+  const costCheck = validateCostInputs(state.costs, country.code);
   for (const f of COST_FIELDS) setFieldError(f, costCheck.errors[f]);
 
   let result = null;
-  if (costCheck.ok) result = calculateJob(costCheck.values);
+  if (costCheck.ok) result = calculateJob(costCheck.values, country.code);
 
   const quoteCheck = validateQuoteDetails(state.quote);
   for (const f of ["customerName", "jobDescription", "validityDays", "quoteDate", "customerEmail"]) {
     setFieldError(f, touched.has(f) ? quoteCheck.errors[f] : "");
   }
 
-  const validUntil = renderValidUntil(state.quote);
-  renderResults(costCheck, result);
+  const validUntil = renderValidUntil(state.quote, country);
+  renderCurrencyAffixes(country);
+  renderResults(costCheck, result, country);
   renderWarnings(costCheck, result);
-  renderQuote(state, costCheck, result, quoteCheck, validUntil);
+  renderQuote(state, costCheck, result, quoteCheck, validUntil, country);
   return state;
 }
 
@@ -283,6 +320,11 @@ function init() {
   }
 
   writeGroup(business.value, BUSINESS_FIELDS);
+  // Restore the saved country (old drafts have none and default to the UK).
+  // "Start a new quote" clears costs and details, never the country.
+  if (form.elements.country) {
+    form.elements.country.value = resolveCountry(draft.status === "ok" ? draft.value.country : undefined).code;
+  }
   if (draft.status === "ok") {
     writeGroup(draft.value.costs, COST_FIELDS);
     writeGroup(draft.value.quote, QUOTE_FIELDS);
@@ -293,6 +335,12 @@ function init() {
   }
 
   form.addEventListener("input", () => {
+    update();
+    scheduleSave();
+  });
+  // A <select> fires "input" in modern browsers, but listen for "change"
+  // too so switching country always re-renders and saves, with no reload.
+  form.elements.country?.addEventListener("change", () => {
     update();
     scheduleSave();
   });
