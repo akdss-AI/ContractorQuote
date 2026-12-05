@@ -248,6 +248,16 @@ input:focus, textarea:focus, select:focus { border-color: var(--focus); }
 
 /* ---- quote template page ---- */
 .example-quote, .template-section { margin-top: 24px; }
+
+/* ---- mobile tap targets (<=959px only; desktop untouched) ----
+   Header nav links were 39px tall, step-nav pills 37px and the brand
+   link 29px — below the ~44px touch-target guideline. Extra vertical
+   padding brings each to ~44-45px on phones/tablets. */
+@media (max-width: 959px) {
+  .nav-list a { padding: 10px 0; }
+  .brand { padding: 8px 0; }
+  .step-nav a { padding: 11px 12px; }
+}
 .fill-label { font-size: 0.8rem; color: #555; margin-top: 6px !important; }
 .fill-line { border-bottom: 1px solid #333; height: 1.8em; margin: 0 !important; }
 .q-meta dd.fill-line { height: 1.4em; }
